@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Smart To-Do List Pro+</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        input, select, button { margin: 5px; padding: 5px; }
+        li { padding: 5px; margin: 5px 0; list-style: none; font-size: 16px; color: #333; }
+        button { cursor: pointer; border-radius: 4px; border: none; }
+        button:hover { opacity: 0.8; }
+        .completed { text-decoration: line-through; opacity: 0.5; }
+        #taskList li:hover { box-shadow: 0 0 5px #888; transform: scale(1.02); transition: 0.2s; }
+    </style>
+</head>
+<body>
+    <h2>Smart To-Do List Pro+</h2>
+
+    <!-- Task Input + Priority + Font Style + Due Date + Add Button -->
+    <input type="text" id="taskInput" placeholder="Enter your task">
+    <select id="taskPriority">
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+    </select>
+    <select id="taskFontStyle">
+        <option value="normal">Normal</option>
+        <option value="bold">Bold</option>
+        <option value="italic">Italic</option>
+        <option value="underline">Underline</option>
+    </select>
+    <input type="date" id="taskDueDate">
+    <button onclick="addTask()">Add</button>
+
+    <!-- Search + Filter -->
+    <input type="text" id="searchTask" placeholder="Search tasks">
+    <select id="filterPriority">
+        <option value="All">All</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+    </select>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        function addTask() {
+            let input = document.getElementById("taskInput");
+            let task = input.value;
+            let priority = document.getElementById("taskPriority").value;
+            let fontStyle = document.getElementById("taskFontStyle").value;
+            let dueDate = document.getElementById("taskDueDate").value;
+
+            if (task === "") { alert("Enter a task"); return; }
+
+            let li = document.createElement("li");
+
+            // Priority color
+            if(priority === "High") li.style.backgroundColor = "#ff9999";
+            else if(priority === "Medium") li.style.backgroundColor = "#ffcc66";
+            else li.style.backgroundColor = "#99ff99";
+
+            // Task text
+            let span = document.createElement("span");
+            span.textContent = task;
+            if(fontStyle === "bold") span.style.fontWeight = "bold";
+            else if(fontStyle === "italic") span.style.fontStyle = "italic";
+            else if(fontStyle === "underline") span.style.textDecoration = "underline";
+            li.appendChild(span);
+
+            // Due Date display
+            if(dueDate) {
+                let dateSpan = document.createElement("span");
+                dateSpan.textContent = " (Due: " + dueDate + ")";
+                li.appendChild(dateSpan);
+            }
+
+            // Delete button
+            let deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete";
+            deleteBtn.onclick = function() { li.remove(); saveTasks(); };
+            li.appendChild(deleteBtn);
+
+            // Edit button
+            let editBtn = document.createElement("button");
+            editBtn.textContent = "Edit";
+            editBtn.onclick = function() {
+                let newText = prompt("Edit your task:", span.textContent);
+                if(newText) span.textContent = newText;
+                saveTasks();
+            };
+            li.appendChild(editBtn);
+
+            // Complete toggle
+            span.addEventListener('click', function() {
+                li.classList.toggle('completed');
+                saveTasks();
+            });
+
+            document.getElementById("taskList").appendChild(li);
+            input.value = "";
+
+            saveTasks();
+        }
+
+        function saveTasks() {
+            let tasks = [];
+            document.querySelectorAll("#taskList li").forEach(li => {
+                let span = li.querySelector("span");
+                let dateSpan = li.querySelectorAll("span")[1];
+                tasks.push({
+                    text: span.textContent,
+                    color: li.style.backgroundColor,
+                    fontStyle: span.style.fontWeight || span.style.fontStyle || span.style.textDecoration,
+                    completed: li.classList.contains('completed'),
+                    dueDate: dateSpan ? dateSpan.textContent.replace(" (Due: ","").replace(")","") : ""
+                });
+            });
+            localStorage.setItem("tasks", JSON.stringify(tasks));
+        }
+
+        function loadTasks() {
+            let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+            tasks.forEach(task => {
+                let li = document.createElement("li");
+                li.style.backgroundColor = task.color || "#fff";
+
+                let span = document.createElement("span");
+                span.textContent = task.text;
+                if(task.fontStyle === "bold") span.style.fontWeight = "bold";
+                else if(task.fontStyle === "italic") span.style.fontStyle = "italic";
+                else if(task.fontStyle === "underline") span.style.textDecoration = "underline";
+
+                if(task.completed) li.classList.add('completed');
+                li.appendChild(span);
+
+                if(task.dueDate) {
+                    let dateSpan = document.createElement("span");
+                    dateSpan.textContent = " (Due: " + task.dueDate + ")";
+                    li.appendChild(dateSpan);
+                }
+
+                let deleteBtn = document.createElement("button");
+                deleteBtn.textContent = "Delete";
+                deleteBtn.onclick = function() { li.remove(); saveTasks(); };
+                li.appendChild(deleteBtn);
+
+                let editBtn = document.createElement("button");
+                editBtn.textContent = "Edit";
+                editBtn.onclick = function() {
+                    let newText = prompt("Edit your task:", span.textContent);
+                    if(newText) span.textContent = newText;
+                    saveTasks();
+                };
+                li.appendChild(editBtn);
+
+                span.addEventListener('click', function() {
+                    li.classList.toggle('completed');
+                    saveTasks();
+                });
+
+                document.getElementById("taskList").appendChild(li);
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", loadTasks);
+
+        // Search filter
+        document.getElementById("searchTask").addEventListener("input", function() {
+            let filter = this.value.toLowerCase();
+            document.querySelectorAll("#taskList li").forEach(li => {
+                let text = li.querySelector("span").textContent.toLowerCase();
+                li.style.display = text.includes(filter) ? "" : "none";
+            });
+        });
+
+        // Filter by priority
+        document.getElementById("filterPriority").addEventListener("change", function() {
+            let filter = this.value;
+            document.querySelectorAll("#taskList li").forEach(li => {
+                let color = li.style.backgroundColor;
+                if(filter === "All") li.style.display = "";
+                else if(filter === "High" && color === "rgb(255, 153, 153)") li.style.display = "";
+                else if(filter === "Medium" && color === "rgb(255, 204, 102)") li.style.display = "";
+                else if(filter === "Low" && color === "rgb(153, 255, 153)") li.style.display = "";
+                else li.style.display = "none";
+            });
+        });
+    </script>
+</body>
+</html>
